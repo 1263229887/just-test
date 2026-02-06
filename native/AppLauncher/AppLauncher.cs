@@ -115,7 +115,27 @@ namespace AppLauncher
                 return;
             }
 
-            string searchTerm = args[0];
+            // 解析参数
+            bool findOnly = false;
+            string searchTerm = null;
+            
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--find-only")
+                {
+                    findOnly = true;
+                }
+                else if (searchTerm == null)
+                {
+                    searchTerm = args[i];
+                }
+            }
+
+            if (string.IsNullOrEmpty(searchTerm))
+            {
+                Console.WriteLine("{\"success\":false,\"error\":\"No app name provided\"}");
+                return;
+            }
             
             try
             {
@@ -124,18 +144,31 @@ namespace AppLauncher
 
                 if (bestMatch != null)
                 {
-                    if (bestMatch.IsUWP)
+                    // 简单转义JSON
+                    string safeName = bestMatch.Name.Replace("\\", "\\\\").Replace("\"", "\\\"");
+                    string safePath = (bestMatch.TargetPath ?? bestMatch.ShortcutPath ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+                    string safeShortcutPath = (bestMatch.ShortcutPath ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+                    string isUWP = bestMatch.IsUWP ? "true" : "false";
+                    
+                    if (findOnly)
                     {
-                        // 启动 UWP 应用
-                        Process.Start("explorer.exe", "shell:AppsFolder\\" + bestMatch.ShortcutPath);
+                        // 仅查找，不启动
+                        Console.WriteLine("{\"success\":true,\"appName\":\"" + safeName + "\",\"path\":\"" + safePath + "\",\"shortcutPath\":\"" + safeShortcutPath + "\",\"isUWP\":" + isUWP + "}");
                     }
                     else
                     {
-                        Process.Start(bestMatch.ShortcutPath);
+                        // 查找并启动
+                        if (bestMatch.IsUWP)
+                        {
+                            // 启动 UWP 应用
+                            Process.Start("explorer.exe", "shell:AppsFolder\\" + bestMatch.ShortcutPath);
+                        }
+                        else
+                        {
+                            Process.Start(bestMatch.ShortcutPath);
+                        }
+                        Console.WriteLine("{\"success\":true,\"appName\":\"" + safeName + "\",\"path\":\"" + safePath + "\",\"shortcutPath\":\"" + safeShortcutPath + "\",\"isUWP\":" + isUWP + "}");
                     }
-                    // 简单转义JSON
-                    string safeName = bestMatch.Name.Replace("\\", "\\\\").Replace("\"", "\\\"");
-                    Console.WriteLine("{\"success\":true,\"appName\":\"" + safeName + "\"}");
                 }
                 else
                 {

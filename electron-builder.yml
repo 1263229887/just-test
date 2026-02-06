@@ -15,6 +15,9 @@ extraResources:
     to: icon.png
 win:
   executableName: just-tese
+  target:
+    - target: dir
+    - target: zip
   extraResources:
     - from: resources/AppLauncher.exe
       to: AppLauncher.exe

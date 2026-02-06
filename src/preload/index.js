@@ -3,12 +3,15 @@ import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
 const api = {
-  /**
-   * 搜索并启动 Windows 应用程序
-   * @param {string} appName - 应用名称（支持中文，如 "钉钉"）
-   * @returns {Promise<{success: boolean, appName?: string, score?: number, error?: string}>}
-   */
-  searchAndLaunchApp: (appName) => ipcRenderer.invoke('search-and-launch-app', appName)
+  // 方式一：JS 查找并启动
+  jsSearchAndLaunch: (appName, aliases) =>
+    ipcRenderer.invoke('js-search-and-launch', appName, aliases),
+  // 方式一：JS 仅查找
+  jsFindOnly: (appName, aliases) => ipcRenderer.invoke('js-find-only', appName, aliases),
+  // 方式二：C# 查找并启动
+  csharpSearchAndLaunch: (appName) => ipcRenderer.invoke('csharp-search-and-launch', appName),
+  // 方式二：C# 仅查找
+  csharpFindOnly: (appName) => ipcRenderer.invoke('csharp-find-only', appName)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

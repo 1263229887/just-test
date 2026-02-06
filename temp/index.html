@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>应用启动器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 400px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 30px;
+      font-size: 24px;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      width: 100%;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .result {
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 14px;
+      word-break: break-all;
+    }
+    .result.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .result.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .result.info {
+      background: #e7f1ff;
+      color: #004085;
+      border: 1px solid #b8daff;
+    }
+    .quick-label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .quick-apps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .quick-apps span {
+      padding: 6px 12px;
+      background: #f0f0f0;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .quick-apps span:hover {
+      background: #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>应用启动器</h1>
+    
+    <div class="input-group">
+      <input type="text" id="appName" placeholder="应用名称（单个），如：微信">
+    </div>
+    
+    <div class="input-group">
+      <input type="text" id="aliases" placeholder="可选别名（多个，逗号分隔），如：WeChat, WeiXin">
+    </div>
+    
+    <div class="btn-group">
+      <button id="launchBtn" onclick="launchApp()">查找并启动</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <p class="quick-label">快速填入：</p>
+    <div class="quick-apps">
+      <span onclick="quickFill('微信')">微信</span>
+      <span onclick="quickFill('QQ')">QQ</span>
+      <span onclick="quickFill('钉钉')">钉钉</span>
+      <span onclick="quickFill('Chrome')">Chrome</span>
+      <span onclick="quickFill('VSCode')">VSCode</span>
+      <span onclick="quickFill('记事本')">记事本</span>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('appName');
+    const aliasInput = document.getElementById('aliases');
+    const launchBtn = document.getElementById('launchBtn');
+    const resultDiv = document.getElementById('result');
+
+    // 回车键启动
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') launchApp();
+    });
+    aliasInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') launchApp();
+    });
+
+    // 快速填入（不启动）
+    function quickFill(name) {
+      input.value = name;
+      aliasInput.value = '';
+      input.focus();
+    }
+
+    async function launchApp() {
+      const appName = input.value.trim();
+      const aliases = aliasInput.value.trim();
+      
+      if (!appName) {
+        showResult('请输入应用名称', 'error');
+        return;
+      }
+
+      launchBtn.disabled = true;
+      launchBtn.textContent = '启动中...';
+      showResult(`正在查找并启动: ${appName}...`, 'info');
+
+      try {
+        let url = `/api/launch?name=${encodeURIComponent(appName)}`;
+        if (aliases) {
+          url += `&aliases=${encodeURIComponent(aliases)}`;
+        }
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.success) {
+          showResult(`启动成功！\n路径: ${data.path}`, 'success');
+        } else {
+          showResult(`启动失败: ${data.error}`, 'error');
+        }
+      } catch (error) {
+        showResult(`请求失败: ${error.message}\n请确保服务器正在运行 (node server.js)`, 'error');
+      } finally {
+        launchBtn.disabled = false;
+        launchBtn.textContent = '查找并启动';
+      }
+    }
+
+    function showResult(message, type) {
+      resultDiv.className = `result ${type}`;
+      resultDiv.textContent = message;
+    }
+  </script>
+</body>
+</html>
